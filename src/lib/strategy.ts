@@ -123,9 +123,6 @@ export function optimise(cond: Conditions): RankedStrategy[] {
 
 export function gapPerPosition(track: Track) { return 1.4 * (1 + track.overtake * 3); }
 
-export function predictPosition(start: number, gain: number, track: Track): number {
-  return Math.min(20, Math.max(1, Math.round(start - gain / gapPerPosition(track))));
-}
 
 export function mulberry32(seed: number) {
   let a = seed >>> 0;
@@ -138,10 +135,6 @@ export function mulberry32(seed: number) {
   };
 }
 
-function gauss(r: () => number) {
-  const u = Math.max(r(), 1e-9), v = r();
-  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
-}
 
 /** Reactive rule: on a Safety Car, bring forward the next stop if it is within 12 laps and the tyre is 8+ laps old. */
 export function reactToSC(s: Strategy, scLap: number): Strategy {
@@ -159,46 +152,9 @@ export function reactToSC(s: Strategy, scLap: number): Strategy {
 
 export interface MonteCarloResult {
   runs: number; histogram: { pos: number; count: number }[];
-  mean: number; pWin: number; pPodium: number; pPoints: number; scRate: number; p10: number; p90: number;
+  mean: number; pWin: number; pPodium: number; pPoints: number; scRate: number; p10: number; p50: number; p90: number;
 }
 
-export function monteCarlo(opts: {
-  strategy: Strategy; reference: Strategy; cond: Conditions; start: number; carPace: number; runs: number; seed: number;
-}): MonteCarloResult {
-  const { strategy, reference, cond, start, carPace, runs, seed } = opts;
-  const r = mulberry32(seed);
-  const N = cond.track.laps;
-  const scP = Math.min(0.95, cond.track.scProb + cond.weather.scAdd);
-  const counts = new Array<number>(20).fill(0);
-  const positions: number[] = [];
-  let scCount = 0;
-  for (let i = 0; i < runs; i++) {
-    const sc = r() < scP;
-    const scLap = sc ? 2 + Math.floor(r() * (N - 6)) : null;
-    if (sc) scCount++;
-    const c: Conditions = { ...cond, scLap, scLength: 3 + Math.floor(r() * 3) };
-    const ours = scLap !== null ? reactToSC(strategy, scLap) : strategy;
-    const ref = scLap !== null ? reactToSC(reference, scLap) : reference;
-    let t = raceTime(ours, c) + carPace * N + gauss(r) * 3.5;
-    for (let s = 0; s < ours.stints.length - 1; s++) t += Math.abs(gauss(r)) * 0.4 + (r() < 0.05 ? 3 : 0);
-    const refT = raceTime(ref, c) + (ref.stints.length - 1) * 0.35;
-    const p = predictPosition(start, refT - t, cond.track);
-    counts[p - 1] = (counts[p - 1] ?? 0) + 1;
-    positions.push(p);
-  }
-  positions.sort((a, b) => a - b);
-  const mean = positions.reduce((a, b) => a + b, 0) / runs;
-  return {
-    runs, mean,
-    histogram: counts.map((count, i) => ({ pos: i + 1, count })),
-    pWin: (counts[0] ?? 0) / runs,
-    pPodium: positions.filter((p) => p <= 3).length / runs,
-    pPoints: positions.filter((p) => p <= 10).length / runs,
-    scRate: scCount / runs,
-    p10: positions[Math.floor(runs * 0.1)] ?? start,
-    p90: positions[Math.floor(runs * 0.9)] ?? start,
-  };
-}
 
 export function fmtTime(sec: number): string {
   const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findDriver, simulateField } from "@/lib/field";
+import { REFERENCE_DRIVER, findDriver, simulateField } from "@/lib/field";
 import { TRACKS, WEATHER, optimise } from "@/lib/strategy";
 
 const cond = { track: TRACKS.monza, weather: WEATHER.dry, scLap: null, scLength: 4 };
@@ -17,5 +17,13 @@ describe("race simulator realism", () => {
   });
   it("is deterministic for a seed", () => {
     expect(run("Leclerc", 4)).toEqual(run("Leclerc", 4));
+  });
+  it("a deployed Safety Car is applied in every run", () => {
+    const m = simulateField({ driver: REFERENCE_DRIVER, start: 6, strategy: ranked[0]!.strategy, reference: ranked[2]!.strategy, cond: { ...cond, scLap: 20 }, runs: 200, seed: 2 });
+    expect(m.scRate).toBe(1);
+  });
+  it("a faster car pace improves the expected finish", () => {
+    const at = (paceOffset: number) => simulateField({ driver: REFERENCE_DRIVER, start: 10, strategy: ranked[0]!.strategy, reference: ranked[2]!.strategy, cond, runs: 400, seed: 2, paceOffset }).mean;
+    expect(at(-0.4)).toBeLessThan(at(0.4));
   });
 });

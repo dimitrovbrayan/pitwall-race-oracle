@@ -40,6 +40,9 @@ export const DRIVERS: Driver[] = [
   { name: "Franco Colapinto", team: "alpine", skill: 74 },
 ];
 
+/** Reference car/driver used by the Strategy dashboard (its car-pace slider shifts it). */
+export const REFERENCE_DRIVER: Driver = { name: "Our driver", team: "independent", skill: 80 };
+
 /** Match a typed name to a known driver by full name or surname; unknown names get a midfield profile. */
 export function findDriver(input: string): Driver {
   const q = input.trim().toLowerCase();
@@ -63,8 +66,8 @@ function gauss(r: () => number) {
  * by qualifying pace. Race time = pace (dampened where overtaking is hard) + grid-slot cost + strategy delta
  * + skill-scaled noise (amplified in rain) + reliability DNFs.
  */
-export function simulateField(opts: { driver: Driver; start: number; strategy: Strategy; reference: Strategy; cond: Conditions; runs: number; seed: number }): MonteCarloResult {
-  const { driver, start, strategy, reference, cond, runs, seed } = opts;
+export function simulateField(opts: { driver: Driver; start: number; strategy: Strategy; reference: Strategy; cond: Conditions; runs: number; seed: number; paceOffset?: number }): MonteCarloResult {
+  const { driver, start, strategy, reference, cond, runs, seed, paceOffset = 0 } = opts;
   const r = rng(seed);
   const { track, weather } = cond;
   const wet = weather.id === "rain";
@@ -79,10 +82,12 @@ export function simulateField(opts: { driver: Driver; start: number; strategy: S
   let scCount = 0;
 
   for (let i = 0; i < runs; i++) {
-    const sc = r() < scP;
-    const scLap = sc ? 2 + Math.floor(r() * (N - 6)) : null;
-    if (sc) scCount++;
-    const c: Conditions = { ...cond, scLap, scLength: 3 + Math.floor(r() * 3) };
+    // A fixed Safety Car in `cond` is always applied; otherwise it is drawn per run.
+    const randomSc = r() < scP;
+    const scLap = cond.scLap ?? (randomSc ? 2 + Math.floor(r() * (N - 6)) : null);
+    const scLen = 3 + Math.floor(r() * 3);
+    if (scLap !== null) scCount++;
+    const c: Conditions = { ...cond, scLap, scLength: cond.scLap !== null ? cond.scLength : scLen };
     const refT = raceTime(scLap !== null ? reactToSC(reference, scLap) : reference, c);
     const ourStrat = raceTime(scLap !== null ? reactToSC(strategy, scLap) : strategy, c) - refT;
 
@@ -94,7 +99,7 @@ export function simulateField(opts: { driver: Driver; start: number; strategy: S
     grid.push({ d: driver, slot: start, ours: true });
 
     const results = grid.map((g) => {
-      const pace = basePace(g.d, wet) * N * passDamp;
+      const pace = (basePace(g.d, wet) + (g.ours ? paceOffset : 0)) * N * passDamp;
       const consistency = 5 + (100 - g.d.skill) * 0.15;
       const strat = g.ours ? ourStrat : 1 + Math.abs(gauss(r)) * 3; // rivals rarely nail the optimal plan
       let t = pace + (g.slot - 1) * slotCost + strat + gauss(r) * consistency * noiseMult + gauss(r) * 2;
@@ -117,6 +122,7 @@ export function simulateField(opts: { driver: Driver; start: number; strategy: S
     pPoints: positions.filter((p) => p <= 10).length / runs,
     scRate: scCount / runs,
     p10: positions[Math.floor(runs * 0.1)] ?? start,
+    p50: positions[Math.floor(runs * 0.5)] ?? start,
     p90: positions[Math.floor(runs * 0.9)] ?? start,
   };
 }

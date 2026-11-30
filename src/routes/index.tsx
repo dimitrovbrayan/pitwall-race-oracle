@@ -4,9 +4,10 @@ import { Activity, CloudRain, Dices, Flag, Gauge, Siren, Timer, Trophy } from "l
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
+import { REFERENCE_DRIVER, simulateField } from "@/lib/field";
 import { EngineerChat } from "@/components/pitwall/EngineerChat";
 import {
-  COMPOUNDS, TRACKS, WEATHER, fmtLap, fmtTime, lapTimes, monteCarlo, optimise, pitLaps, predictPosition, raceTime, reactToSC, tyreLapDelta,
+  COMPOUNDS, TRACKS, WEATHER, fmtLap, fmtTime, lapTimes, optimise, pitLaps, raceTime, reactToSC, tyreLapDelta,
   type Compound, type Conditions, type TrackId, type WeatherId,
 } from "@/lib/strategy";
 
@@ -90,13 +91,12 @@ function Dashboard() {
   const active = scOn ? reactive : choice.strategy;
   const activeTime = scOn ? reactTimeSc : choice.time;
 
-  const gain = raceTime(reference, withSc) - activeTime - carPace * track.laps;
-  const predicted = predictPosition(start, gain, track);
-
+  // Same full-field race model as the Race Simulator; a deployed Safety Car is applied in every run.
   const mc = useMemo(
-    () => monteCarlo({ strategy: choice.strategy, reference, cond: base, start, carPace, runs: 1000, seed }),
-    [choice, reference, start, carPace, seed, trackId, weatherId],
+    () => simulateField({ driver: REFERENCE_DRIVER, start, strategy: choice.strategy, reference, cond: withSc, runs: 1000, seed, paceOffset: carPace }),
+    [choice, reference, start, carPace, seed, trackId, weatherId, scOn, safeScLap],
   );
+  const predicted = mc.p50;
 
   const degData = useMemo(() => Array.from({ length: 46 }, (_, age) => ({
     age, S: +tyreLapDelta(track, weather, "S", age).toFixed(3), M: +tyreLapDelta(track, weather, "M", age).toFixed(3), H: +tyreLapDelta(track, weather, "H", age).toFixed(3),
