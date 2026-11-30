@@ -30,11 +30,11 @@ export const COMPOUNDS: Record<Compound, { name: string; offset: number; deg: nu
 
 export interface Stint { compound: Compound; start: number; end: number }
 export interface Strategy { stints: Stint[]; label: string }
-export interface Conditions { track: Track; weather: Weather; scLap: number | null; scLength: number }
+export interface Conditions { track: Track; weather: Weather; scLap: number | null; scLength: number; degScale?: number }
 
-export function tyreLapDelta(track: Track, w: Weather, c: Compound, age: number): number {
+export function tyreLapDelta(track: Track, w: Weather, c: Compound, age: number, degScale = 1): number {
   const comp = COMPOUNDS[c];
-  const k = track.degFactor * w.degMult;
+  const k = track.degFactor * w.degMult * degScale;
   let t = comp.offset + comp.deg * k * age + 0.0012 * k * age * age;
   const cliff = comp.life / k;
   if (age > cliff) t += 0.22 * Math.pow(age - cliff, 1.4);
@@ -47,7 +47,7 @@ export function lapTimes(s: Strategy, cond: Conditions): number[] {
   for (const st of s.stints) {
     for (let lap = st.start; lap <= st.end; lap++) {
       const age = lap - st.start;
-      let t = track.baseLap + weather.lapAdd + (track.laps - lap) * 0.032 + tyreLapDelta(track, weather, st.compound, age);
+      let t = track.baseLap + weather.lapAdd + (track.laps - lap) * 0.032 + tyreLapDelta(track, weather, st.compound, age, cond.degScale ?? 1);
       if (scLap !== null && lap >= scLap && lap < scLap + scLength) t = Math.max(t, track.baseLap * 1.4);
       out.push(t);
     }
@@ -85,8 +85,47 @@ function build(seq: Compound[], ends: number[], laps: number): Strategy {
 
 export interface RankedStrategy { strategy: Strategy; time: number }
 
-export function optimise(cond: Conditions): RankedStrategy[] {
+/** Who runs the strategy: pace in s/lap vs the field (negative = faster), skill 0–100, grid slot. */
+export interface RaceProfile { pace: number; skill: number; start: number }
+export const NEUTRAL_PROFILE: RaceProfile = { pace: 0, skill: 80, start: 10 };
+
+/** Faster cars and better tyre managers wear tyres more slowly. */
+export function profileDegScale(p: RaceProfile): number {
+  return Math.min(1.25, Math.max(0.7, (1 + p.pace * 0.35) * (1 - (p.skill - 80) * 0.006)));
+}
+
+/**
+ * Seconds lost in traffic: until the first stop a car stuck in the pack loses time in dirty air
+ * (more from deeper grid slots, more where passing is hard, less for a faster car). Each stop
+ * also drops you back into traffic, which costs more for a car that cannot pass easily.
+ */
+export function trafficCost(s: Strategy, cond: Conditions, p: RaceProfile): number {
+  const { track } = cond;
+  const pack = Math.min(1, (p.start - 1) / 12) * Math.max(0, 1 + p.pace * 1.2);
+  const dirtyAir = 0.35 * pack * (0.4 + track.overtake);
+  const firstStop = s.stints[0]!.end;
+  const rejoin = (s.stints.length - 1) * (1.2 + track.overtake * 2) * Math.max(0.2, 1 + p.pace * 1.5);
+  return dirtyAir * firstStop + rejoin;
+}
+
+/** Expected race time for this car and driver: tyre model with their wear rate, plus traffic. */
+export function effectiveTime(s: Strategy, cond: Conditions, p: RaceProfile): number {
+  return raceTime(s, { ...cond, degScale: (cond.degScale ?? 1) * profileDegScale(p) }) + trafficCost(s, cond, p);
+}
+
+/** Risk aversion: front-runners pay for every extra stop and for ending on a tyre near its cliff. */
+function riskCost(s: Strategy, cond: Conditions, p: RaceProfile): number {
+  const front = Math.max(0, (11 - p.start) / 10);
+  const last = s.stints[s.stints.length - 1]!;
+  const len = last.end - last.start + 1;
+  const cliff = COMPOUNDS[last.compound].life / (cond.track.degFactor * cond.weather.degMult * profileDegScale(p));
+  const cliffRisk = Math.max(0, len - cliff * 0.85) * 0.6;
+  return front * ((s.stints.length - 1) * (4 + cond.track.overtake * 8) + cliffRisk * 2);
+}
+
+export function optimise(cond: Conditions, profile: RaceProfile = NEUTRAL_PROFILE): RankedStrategy[] {
   const N = cond.track.laps;
+  const cost = (st: Strategy) => effectiveTime(st, cond, profile) + riskCost(st, cond, profile);
   const cs: Compound[] = ["S", "M", "H"];
   const best: RankedStrategy[] = [];
   const minStint = 7;
@@ -95,7 +134,7 @@ export function optimise(cond: Conditions): RankedStrategy[] {
     let top: RankedStrategy | null = null;
     for (let p = minStint; p <= N - minStint; p++) {
       const s = build([a, b], [p], N);
-      const t = raceTime(s, cond);
+      const t = cost(s);
       if (!top || t < top.time) top = { strategy: s, time: t };
     }
     if (top) best.push(top);
@@ -106,7 +145,7 @@ export function optimise(cond: Conditions): RankedStrategy[] {
     for (let p1 = minStint; p1 <= N - 2 * minStint; p1 += 1)
       for (let p2 = p1 + minStint; p2 <= N - minStint; p2 += 1) {
         const s = build([a, b, c], [p1, p2], N);
-        const t = raceTime(s, cond);
+        const t = cost(s);
         if (!top || t < top.time) top = { strategy: s, time: t };
       }
     if (top) best.push(top);

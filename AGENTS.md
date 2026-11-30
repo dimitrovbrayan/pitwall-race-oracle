@@ -34,3 +34,4 @@ use the editor.
 - Frontend-only with mock data; no backend, auth or external APIs by user request.
 - Tyre compound colors use --tyre-soft/medium/hard tokens in src/styles.css; app is dark-only (html.dark).
 - One race model for every page: strategy.ts (tyres, lap times, optimiser) + field.ts simulateField (seeded 20-car outcomes with mock driver skill/team ratings). Dashboard runs it with REFERENCE_DRIVER + car-pace offset; never add a second outcome model so pages stay consistent.
+- optimise(cond, profile) ranks by effectiveTime (driver-specific tyre wear + traffic) plus front-runner risk aversion; every page passes the driver's profileFor(...) so recommendations and simulated outcomes use the same costs.

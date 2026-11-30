@@ -1,4 +1,4 @@
-import { mulberry32 as rng, raceTime, reactToSC, type Conditions, type Strategy, type MonteCarloResult } from "./strategy";
+import { effectiveTime, mulberry32 as rng, reactToSC, type Conditions, type MonteCarloResult, type RaceProfile, type Strategy } from "./strategy";
 
 /** Team performance (car) and driver skill ratings, 0–100. Mock values for the demo. */
 export const TEAMS = {
@@ -56,6 +56,11 @@ export function basePace(d: Driver, wet: boolean): number {
   return -(TEAMS[d.team].perf - 80) * 0.017 - (d.skill - 80) * skillW;
 }
 
+/** Strategy-optimiser profile for a driver in their car from a grid slot. */
+export function profileFor(d: Driver, start: number, wet: boolean, paceOffset = 0): RaceProfile {
+  return { pace: basePace(d, wet) + paceOffset, skill: d.skill, start };
+}
+
 function gauss(r: () => number) {
   const u = Math.max(r(), 1e-9), v = r();
   return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
@@ -66,7 +71,7 @@ function gauss(r: () => number) {
  * by qualifying pace. Race time = pace (dampened where overtaking is hard) + grid-slot cost + strategy delta
  * + skill-scaled noise (amplified in rain) + reliability DNFs.
  */
-export function simulateField(opts: { driver: Driver; start: number; strategy: Strategy; reference: Strategy; cond: Conditions; runs: number; seed: number; paceOffset?: number; rival?: { driver: Driver; start: number } }): MonteCarloResult & { rival?: MonteCarloResult } {
+export function simulateField(opts: { driver: Driver; start: number; strategy: Strategy; reference: Strategy; cond: Conditions; runs: number; seed: number; paceOffset?: number; rival?: { driver: Driver; start: number; strategy?: Strategy } }): MonteCarloResult & { rival?: MonteCarloResult } {
   const { driver, start, strategy, reference, cond, runs, seed, paceOffset = 0, rival } = opts;
   const r = rng(seed);
   const { track, weather } = cond;
@@ -79,6 +84,8 @@ export function simulateField(opts: { driver: Driver; start: number; strategy: S
   const passDamp = 1 - track.overtake * 0.55;
   const slotCost = 2.2 + track.overtake * 4;
   const noiseMult = wet ? 2 : weather.id === "hot" ? 1.2 : 1;
+  const ourProfile = profileFor(driver, start, wet, paceOffset);
+  const rivalProfile = fixedRival ? profileFor(fixedRival.driver, fixedRival.start, wet) : undefined;
   const counts = new Array<number>(20).fill(0);
   const positions: number[] = [];
   const rCounts = new Array<number>(20).fill(0);
@@ -92,8 +99,16 @@ export function simulateField(opts: { driver: Driver; start: number; strategy: S
     const scLen = 3 + Math.floor(r() * 3);
     if (scLap !== null) scCount++;
     const c: Conditions = { ...cond, scLap, scLength: cond.scLap !== null ? cond.scLength : scLen };
-    const refT = raceTime(scLap !== null ? reactToSC(reference, scLap) : reference, c);
-    const ourStrat = raceTime(scLap !== null ? reactToSC(strategy, scLap) : strategy, c) - refT;
+    // Strategy delta vs a neutral reference plan, for this car's tyre wear, traffic and stop risk.
+    const stratDelta = (st: Strategy, prof: RaceProfile) => {
+      const plan = scLap !== null ? reactToSC(st, scLap) : st;
+      const ref = scLap !== null ? reactToSC(reference, scLap) : reference;
+      let d = effectiveTime(plan, c, prof) - effectiveTime(ref, c, prof);
+      for (let k = 0; k < plan.stints.length - 1; k++) d += Math.abs(gauss(r)) * 0.8 + (r() < 0.04 ? 4 : 0);
+      return d;
+    };
+    const ourStrat = stratDelta(strategy, ourProfile);
+    const rivalStrat = fixedRival ? stratDelta(fixedRival.strategy ?? strategy, rivalProfile!) : 0;
 
     // Qualifying order for rivals, then slot them around our grid position.
     const quali = rivals.map((d) => ({ d, q: basePace(d, wet) + gauss(r) * 0.15 })).sort((a, b) => a.q - b.q);
@@ -107,7 +122,7 @@ export function simulateField(opts: { driver: Driver; start: number; strategy: S
     const results = grid.map((g) => {
       const pace = (basePace(g.d, wet) + (g.ours ? paceOffset : 0)) * N * passDamp;
       const consistency = 5 + (100 - g.d.skill) * 0.15;
-      const strat = g.ours || g.fixed ? ourStrat : 1 + Math.abs(gauss(r)) * 3; // rivals rarely nail the optimal plan
+      const strat = g.ours ? ourStrat : g.fixed ? rivalStrat : 1 + Math.abs(gauss(r)) * 3; // rivals rarely nail the optimal plan
       let t = pace + (g.slot - 1) * slotCost + strat + gauss(r) * consistency * noiseMult + gauss(r) * 2;
       const dnfP = 0.015 + (100 - TEAMS[g.d.team].perf) * 0.0012 + (wet ? 0.04 * (1 - (g.d.skill - 70) / 40) : 0);
       if (r() < dnfP) t += 1e6;

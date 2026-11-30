@@ -4,7 +4,7 @@ import { Activity, CloudRain, Dices, Flag, Gauge, Siren, Timer, Trophy } from "l
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
-import { REFERENCE_DRIVER, simulateField } from "@/lib/field";
+import { REFERENCE_DRIVER, profileFor, simulateField } from "@/lib/field";
 import { EngineerChat } from "@/components/pitwall/EngineerChat";
 import {
   COMPOUNDS, TRACKS, WEATHER, fmtLap, fmtTime, lapTimes, optimise, pitLaps, raceTime, reactToSC, tyreLapDelta,
@@ -78,12 +78,13 @@ function Dashboard() {
   const base: Conditions = { track, weather, scLap: null, scLength: 4 };
   const withSc: Conditions = { ...base, scLap: scOn ? safeScLap : null };
 
-  const ranked = useMemo(() => optimise(base).slice(0, 5), [trackId, weatherId]);
+  const profile = profileFor(REFERENCE_DRIVER, start, weatherId === "rain", carPace);
+  const ranked = useMemo(() => optimise(base, profile).slice(0, 5), [trackId, weatherId, start, carPace]);
   const choice = ranked[Math.min(selected, ranked.length - 1)]!;
   const optimal = ranked[0]!;
   const reference = ranked[Math.min(2, ranked.length - 1)]!.strategy;
 
-  const scOptimal = useMemo(() => (scOn ? optimise(withSc)[0]! : null), [trackId, weatherId, scOn, safeScLap]);
+  const scOptimal = useMemo(() => (scOn ? optimise(withSc, profile)[0]! : null), [trackId, weatherId, scOn, safeScLap, start, carPace]);
   const reactive = scOn ? reactToSC(choice.strategy, safeScLap) : choice.strategy;
   const planTimeSc = raceTime(choice.strategy, withSc);
   const reactTimeSc = raceTime(reactive, withSc);

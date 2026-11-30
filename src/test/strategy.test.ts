@@ -15,3 +15,18 @@ describe("strategy engine", () => {
     expect(sc).toBeLessThan(green);
   });
 });
+
+describe("profile-aware optimiser", () => {
+  const stops = (r: ReturnType<typeof optimise>) => r[0]!.strategy.stints.length - 1;
+  const firstStop = (r: ReturnType<typeof optimise>) => r[0]!.strategy.stints[0]!.end;
+  const monaco = { track: TRACKS.monaco, weather: WEATHER.dry, scLap: null, scLength: 4 };
+  it("a pole-sitter takes fewer stops than a backmarker starting deep", () => {
+    expect(stops(optimise(monaco, { pace: -0.5, skill: 98, start: 1 }))).toBeLessThan(stops(optimise(monaco, { pace: 0.3, skill: 74, start: 18 })));
+  });
+  it("starting deep brings the first stop forward (undercut)", () => {
+    expect(firstStop(optimise(cond, { pace: 0, skill: 80, start: 18 }))).toBeLessThan(firstStop(optimise(cond, { pace: 0, skill: 80, start: 1 })));
+  });
+  it("a faster car runs a longer first stint than a slower one", () => {
+    expect(firstStop(optimise(cond, { pace: -0.5, skill: 80, start: 5 }))).toBeGreaterThan(firstStop(optimise(cond, { pace: 0.4, skill: 80, start: 5 })));
+  });
+});

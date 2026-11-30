@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState, type ReactNode } from "react";
 import { BarChart3, Flag, Swords, Target } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { DRIVERS, TEAMS, findDriver, simulateField } from "@/lib/field";
+import { DRIVERS, TEAMS, findDriver, profileFor, simulateField } from "@/lib/field";
 import { TRACKS, WEATHER, fmtTime, optimise, pitLaps, type TrackId, type WeatherId } from "@/lib/strategy";
 
 export const Route = createFileRoute("/head-to-head")({
@@ -87,14 +87,19 @@ function HeadToHead() {
   const track = TRACKS[trackId];
   const weather = WEATHER[weatherId];
   const cond = { track, weather, scLap: null, scLength: 4 };
-  const ranked = useMemo(() => optimise(cond), [trackId, weatherId]);
-  const best = ranked[0]!;
-  const reference = ranked[Math.min(2, ranked.length - 1)]!.strategy;
   const A = findDriver(aName), B = findDriver(bName);
+  const wet = weatherId === "rain";
+  const neutral = useMemo(() => optimise(cond), [trackId, weatherId]);
+  const reference = neutral[Math.min(2, neutral.length - 1)]!.strategy;
+  // Each driver gets the plan optimised for their car, skill and grid slot.
+  const ranked = useMemo(() => optimise(cond, profileFor(A, aStart, wet)), [trackId, weatherId, aName, aStart]);
+  const rankedB = useMemo(() => optimise(cond, profileFor(B, bStart, wet)), [trackId, weatherId, bName, bStart]);
+  const best = ranked[0]!;
+  const bestB = rankedB[0]!;
   // Both drivers race in the same simulated field, so their odds are directly comparable.
   const sameSlot = aStart === bStart;
   const sameDriver = A.name === B.name;
-  const pairRun = useMemo(() => simulateField({ driver: A, start: aStart, rival: { driver: B, start: bStart }, strategy: best.strategy, reference, cond, runs: 1000, seed: 11 }), [aName, bName, aStart, bStart, best, trackId, weatherId]);
+  const pairRun = useMemo(() => simulateField({ driver: A, start: aStart, rival: { driver: B, start: bStart, strategy: bestB.strategy }, strategy: best.strategy, reference, cond, runs: 1000, seed: 11 }), [aName, bName, aStart, bStart, best, bestB, reference, trackId, weatherId]);
   const ma = pairRun;
   const mb = pairRun.rival ?? pairRun;
   const dist = ma.histogram.map((h, i) => ({ pos: h.pos, A: +((h.count / ma.runs) * 100).toFixed(1), B: +(((mb.histogram[i]?.count ?? 0) / mb.runs) * 100).toFixed(1) }));
@@ -186,11 +191,11 @@ function HeadToHead() {
 
           <Card title="Recommended Strategy" icon={<Target className="h-3.5 w-3.5" />}>
             <div className="grid grid-cols-2 gap-3">
-              {[{ d: A, m: ma, s: aStart, c: "border-primary/50 bg-primary/10" }, { d: B, m: mb, s: bStart, c: "border-info/50 bg-info/10" }].map(({ d, m, s, c }) => (
+              {[{ d: A, m: ma, s: aStart, st: best.strategy, c: "border-primary/50 bg-primary/10" }, { d: B, m: mb, s: bStart, st: bestB.strategy, c: "border-info/50 bg-info/10" }].map(({ d, m, s, st, c }) => (
                 <div key={d.name} className={`min-w-0 rounded-lg border p-3 ${c}`}>
                   <div className="truncate text-sm font-bold">{short(d.name)}</div>
-                  <div className="mt-1 font-mono text-xl font-bold">{best.strategy.label.split(" ")[1]}</div>
-                  <div className="font-mono text-[11px] text-muted-foreground">Box {pitLaps(best.strategy).map((l) => `L${l}`).join(" / ")}</div>
+                  <div className="mt-1 font-mono text-xl font-bold">{st.label.split(" ")[1]}</div>
+                  <div className="font-mono text-[11px] text-muted-foreground">Box {pitLaps(st).map((l) => `L${l}`).join(" / ")}</div>
                   <div className="mt-2 space-y-1 font-mono text-[11px]">
                     <div className="flex justify-between"><span className="text-muted-foreground">Grid</span><b>P{s}</b></div>
                     <div className="flex justify-between"><span className="text-muted-foreground">80% range</span><b>P{m.p10}–P{m.p90}</b></div>
