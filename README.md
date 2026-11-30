@@ -1,64 +1,60 @@
-# Pitwall Race Oracle
+# 🏎️ PitWall AI — Formula 1 Strategy Engineering Platform
 
-Build "PitWall AI" - an F1 race strategy engineering dashboard.
+A professional-grade Formula 1 race strategy and simulation dashboard built with React 19, TanStack Start, Tailwind CSS, and Recharts. PitWall AI models tyre degradation, pit windows, Safety Car probabilities, and 20-car grid dynamics using deterministic Monte Carlo simulations.
 
-Frontend only. Use mock data. No authentication, backend, database, APIs, payments, or external integrations.
+Live Demo: [pitwall-race-oracle.lovable.app](https://pitwall-race-oracle.lovable.app)
 
-Design:
+---
 
-- Dark theme
+## ⚡ Core Features
 
-- F1-inspired red accents
+- **Race Strategy Dashboard (`/`)**:
+  - Real-time optimal stint planning (Soft, Medium, Hard compounds).
+  - Non-linear tyre thermal and structural degradation curves.
+  - Interactive Safety Car deployer with delta-time calculations.
+  - Virtual Race Engineer radio assistant with context-aware debriefs.
 
-- Professional engineering software appearance
+- **Race Simulator (`/simulator`)**:
+  - Full 20-car field Monte Carlo simulation (seeded for consistency).
+  - Calibrated driver skill ratings and constructor car-pace indexes.
+  - Win probability, podium odds, and finish-position distribution charts.
 
-- Modern responsive dashboard
+- **Head-to-Head Comparison (`/head-to-head`)**:
+  - Direct dual-driver race duel within the exact same simulated field.
+  - Comparative strategy splits, undercut windows, and finishing delta distributions.
 
-Features:
+- **Technical Documentation & Methodology (`/methodology`)**:
+  - Formal write-up covering tyre wear equations, traffic penalty factors, risk-averse weighting for front-runners, and model limitations.
 
-- Track selection (Monza, Spa, Monaco, Silverstone, Suzuka)
+---
 
-- Starting position input
+## 🛠️ Architecture & Tech Stack
 
-- Weather selection
+- **Framework**: TanStack Start v1 (React 19, Vite, Edge-ready SSR)
+- **Styling**: Tailwind CSS v4 with custom telemetry tokens (`--tyre-soft`, `--tyre-medium`, `--tyre-hard`)
+- **Data Visualizations**: Recharts
+- **Icons**: Lucide React
+- **Simulation Engine**: Client-side pure deterministic TypeScript models (`src/lib/strategy.ts` and `src/lib/field.ts`) — zero external backend required
 
-- Soft, Medium, Hard tire compounds
+---
 
-- Tire degradation charts
+## 🚀 Getting Started
 
-- Strategy timeline
+### Prerequisites
+- Node.js (v18+) or [Bun](https://bun.sh/)
+- npm / pnpm / bun
 
-- Optimal pit stop recommendations
+### Installation
 
-- Safety Car simulation
+```bash
+# Clone the repository
+git clone <your-repo-url>
+cd pitwall-race-oracle
 
-- Race pace projections
+# Install dependencies
+bun install
+# or: npm install
 
-- Predicted finishing position
-
-- Monte Carlo simulation results view
-
-- AI Race Engineer chat UI (mock responses)
-
-Make the interface look like software used by a Formula 1 strategy team.
-
-This project was built with [Lovable](https://lovable.dev).
-
-## Build with Lovable
-
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/d7a3d9eb-112e-4a94-b45d-205688d161f2).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
-
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
-```
+# Start local development server
+bun dev
+# or: npm run dev
