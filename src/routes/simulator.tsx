@@ -2,7 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState, type ReactNode } from "react";
 import { BarChart3, Dices, Flag, Target, Trophy, User } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { TRACKS, WEATHER, fmtTime, monteCarlo, optimise, pitLaps, type TrackId, type WeatherId } from "@/lib/strategy";
+import { findDriver, simulateField } from "@/lib/field";
+import { TRACKS, WEATHER, fmtTime, optimise, pitLaps, type TrackId, type WeatherId } from "@/lib/strategy";
 
 export const Route = createFileRoute("/simulator")({
   head: () => ({
@@ -56,7 +57,8 @@ function Simulator() {
   const ranked = useMemo(() => optimise(cond), [trackId, weatherId]);
   const best = ranked[0]!;
   const reference = ranked[Math.min(2, ranked.length - 1)]!.strategy;
-  const mc = useMemo(() => monteCarlo({ strategy: best.strategy, reference, cond, start, carPace: 0, runs: 1000, seed }), [best, reference, start, seed, trackId, weatherId]);
+  const profile = useMemo(() => findDriver(driver), [driver]);
+  const mc = useMemo(() => simulateField({ driver: profile, start, strategy: best.strategy, reference, cond, runs: 1000, seed }), [profile, best, reference, start, seed, trackId, weatherId]);
   const name = driver.trim() || "Driver";
   const gainPlaces = start - mc.mean;
 

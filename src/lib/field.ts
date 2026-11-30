@@ -1,0 +1,122 @@
+import { mulberry32 as rng, raceTime, reactToSC, type Conditions, type Strategy, type MonteCarloResult } from "./strategy";
+
+/** Team performance (car) and driver skill ratings, 0–100. Mock values for the demo. */
+export const TEAMS = {
+  mclaren: { name: "McLaren", perf: 96 },
+  redbull: { name: "Red Bull", perf: 92 },
+  ferrari: { name: "Ferrari", perf: 91 },
+  mercedes: { name: "Mercedes", perf: 90 },
+  aston: { name: "Aston Martin", perf: 82 },
+  williams: { name: "Williams", perf: 83 },
+  rb: { name: "Racing Bulls", perf: 81 },
+  haas: { name: "Haas", perf: 79 },
+  alpine: { name: "Alpine", perf: 76 },
+  sauber: { name: "Sauber", perf: 75 },
+  independent: { name: "Independent", perf: 82 },
+} as const;
+export type TeamId = keyof typeof TEAMS;
+
+export interface Driver { name: string; team: TeamId; skill: number }
+export const DRIVERS: Driver[] = [
+  { name: "Max Verstappen", team: "redbull", skill: 98 },
+  { name: "Lando Norris", team: "mclaren", skill: 92 },
+  { name: "Oscar Piastri", team: "mclaren", skill: 91 },
+  { name: "Charles Leclerc", team: "ferrari", skill: 92 },
+  { name: "George Russell", team: "mercedes", skill: 91 },
+  { name: "Lewis Hamilton", team: "ferrari", skill: 90 },
+  { name: "Fernando Alonso", team: "aston", skill: 88 },
+  { name: "Carlos Sainz", team: "williams", skill: 87 },
+  { name: "Kimi Antonelli", team: "mercedes", skill: 83 },
+  { name: "Alexander Albon", team: "williams", skill: 84 },
+  { name: "Pierre Gasly", team: "alpine", skill: 83 },
+  { name: "Yuki Tsunoda", team: "redbull", skill: 80 },
+  { name: "Isack Hadjar", team: "rb", skill: 81 },
+  { name: "Liam Lawson", team: "rb", skill: 78 },
+  { name: "Nico Hulkenberg", team: "sauber", skill: 82 },
+  { name: "Esteban Ocon", team: "haas", skill: 80 },
+  { name: "Oliver Bearman", team: "haas", skill: 79 },
+  { name: "Lance Stroll", team: "aston", skill: 75 },
+  { name: "Gabriel Bortoleto", team: "sauber", skill: 77 },
+  { name: "Franco Colapinto", team: "alpine", skill: 74 },
+];
+
+/** Match a typed name to a known driver by full name or surname; unknown names get a midfield profile. */
+export function findDriver(input: string): Driver {
+  const q = input.trim().toLowerCase();
+  const hit = q && DRIVERS.find((d) => d.name.toLowerCase() === q || q.split(/\s+/).includes(d.name.split(" ").slice(-1)[0]!.toLowerCase()));
+  return hit || { name: input.trim() || "Driver", team: "independent", skill: 80 };
+}
+
+/** Seconds per lap vs a 80/80 reference car-driver (negative = faster). */
+export function basePace(d: Driver, wet: boolean): number {
+  const skillW = wet ? 0.022 : 0.012;
+  return -(TEAMS[d.team].perf - 80) * 0.017 - (d.skill - 80) * skillW;
+}
+
+function gauss(r: () => number) {
+  const u = Math.max(r(), 1e-9), v = r();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+
+/**
+ * Full 20-car Monte Carlo. Each run: our driver starts at `start`, the rest of the field fills the grid
+ * by qualifying pace. Race time = pace (dampened where overtaking is hard) + grid-slot cost + strategy delta
+ * + skill-scaled noise (amplified in rain) + reliability DNFs.
+ */
+export function simulateField(opts: { driver: Driver; start: number; strategy: Strategy; reference: Strategy; cond: Conditions; runs: number; seed: number }): MonteCarloResult {
+  const { driver, start, strategy, reference, cond, runs, seed } = opts;
+  const r = rng(seed);
+  const { track, weather } = cond;
+  const wet = weather.id === "rain";
+  const N = track.laps;
+  const scP = Math.min(0.95, track.scProb + weather.scAdd);
+  const rivals = DRIVERS.filter((d) => d.name !== driver.name).slice(0, 19);
+  const passDamp = 1 - track.overtake * 0.55;
+  const slotCost = 2.2 + track.overtake * 4;
+  const noiseMult = wet ? 2 : weather.id === "hot" ? 1.2 : 1;
+  const counts = new Array<number>(20).fill(0);
+  const positions: number[] = [];
+  let scCount = 0;
+
+  for (let i = 0; i < runs; i++) {
+    const sc = r() < scP;
+    const scLap = sc ? 2 + Math.floor(r() * (N - 6)) : null;
+    if (sc) scCount++;
+    const c: Conditions = { ...cond, scLap, scLength: 3 + Math.floor(r() * 3) };
+    const refT = raceTime(scLap !== null ? reactToSC(reference, scLap) : reference, c);
+    const ourStrat = raceTime(scLap !== null ? reactToSC(strategy, scLap) : strategy, c) - refT;
+
+    // Qualifying order for rivals, then slot them around our grid position.
+    const quali = rivals.map((d) => ({ d, q: basePace(d, wet) + gauss(r) * 0.15 })).sort((a, b) => a.q - b.q);
+    const grid: { d: Driver; slot: number; ours: boolean }[] = [];
+    let slot = 1;
+    for (const q of quali) { if (slot === start) slot++; grid.push({ d: q.d, slot: slot++, ours: false }); }
+    grid.push({ d: driver, slot: start, ours: true });
+
+    const results = grid.map((g) => {
+      const pace = basePace(g.d, wet) * N * passDamp;
+      const consistency = 5 + (100 - g.d.skill) * 0.15;
+      const strat = g.ours ? ourStrat : 1 + Math.abs(gauss(r)) * 3; // rivals rarely nail the optimal plan
+      let t = pace + (g.slot - 1) * slotCost + strat + gauss(r) * consistency * noiseMult + gauss(r) * 2;
+      const dnfP = 0.015 + (100 - TEAMS[g.d.team].perf) * 0.0012 + (wet ? 0.04 * (1 - (g.d.skill - 70) / 40) : 0);
+      if (r() < dnfP) t += 1e6;
+      return { ours: g.ours, t };
+    }).sort((a, b) => a.t - b.t);
+
+    const p = results.findIndex((x) => x.ours) + 1;
+    counts[p - 1]! += 1;
+    positions.push(p);
+  }
+  positions.sort((a, b) => a - b);
+  return {
+    runs,
+    mean: positions.reduce((a, b) => a + b, 0) / runs,
+    histogram: counts.map((count, i) => ({ pos: i + 1, count })),
+    pWin: counts[0]! / runs,
+    pPodium: positions.filter((p) => p <= 3).length / runs,
+    pPoints: positions.filter((p) => p <= 10).length / runs,
+    scRate: scCount / runs,
+    p10: positions[Math.floor(runs * 0.1)] ?? start,
+    p90: positions[Math.floor(runs * 0.9)] ?? start,
+  };
+}

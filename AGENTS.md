@@ -33,3 +33,4 @@ use the editor.
 - All strategy maths lives in src/lib/strategy.ts as pure, deterministic functions (seeded RNG for Monte Carlo) — keeps SSR/hydration stable and unit-testable.
 - Frontend-only with mock data; no backend, auth or external APIs by user request.
 - Tyre compound colors use --tyre-soft/medium/hard tokens in src/styles.css; app is dark-only (html.dark).
+- Race Simulator uses src/lib/field.ts: a seeded 20-car field sim with driver skill and team performance ratings (mock); typed names match a driver by surname, unknown names get a midfield profile. The main dashboard keeps strategy.ts monteCarlo.
