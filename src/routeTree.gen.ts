@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as HeadToHeadRouteImport } from './routes/head-to-head'
+import { Route as MethodologyRouteImport } from './routes/methodology'
 import { Route as SimulatorRouteImport } from './routes/simulator'
 
 const IndexRoute = IndexRouteImport.update({
@@ -23,6 +24,11 @@ const HeadToHeadRoute = HeadToHeadRouteImport.update({
   path: '/head-to-head',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MethodologyRoute = MethodologyRouteImport.update({
+  id: '/methodology',
+  path: '/methodology',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SimulatorRoute = SimulatorRouteImport.update({
   id: '/simulator',
   path: '/simulator',
@@ -32,30 +38,34 @@ const SimulatorRoute = SimulatorRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/head-to-head': typeof HeadToHeadRoute
+  '/methodology': typeof MethodologyRoute
   '/simulator': typeof SimulatorRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/head-to-head': typeof HeadToHeadRoute
+  '/methodology': typeof MethodologyRoute
   '/simulator': typeof SimulatorRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/head-to-head': typeof HeadToHeadRoute
+  '/methodology': typeof MethodologyRoute
   '/simulator': typeof SimulatorRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/head-to-head' | '/simulator'
+  fullPaths: '/' | '/head-to-head' | '/methodology' | '/simulator'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/head-to-head' | '/simulator'
-  id: '__root__' | '/' | '/head-to-head' | '/simulator'
+  to: '/' | '/head-to-head' | '/methodology' | '/simulator'
+  id: '__root__' | '/' | '/head-to-head' | '/methodology' | '/simulator'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   HeadToHeadRoute: typeof HeadToHeadRoute
+  MethodologyRoute: typeof MethodologyRoute
   SimulatorRoute: typeof SimulatorRoute
 }
 
@@ -75,6 +85,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HeadToHeadRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/methodology': {
+      id: '/methodology'
+      path: '/methodology'
+      fullPath: '/methodology'
+      preLoaderRoute: typeof MethodologyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/simulator': {
       id: '/simulator'
       path: '/simulator'
@@ -88,6 +105,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   HeadToHeadRoute: HeadToHeadRoute,
+  MethodologyRoute: MethodologyRoute,
   SimulatorRoute: SimulatorRoute,
 }
 export const routeTree = rootRouteImport

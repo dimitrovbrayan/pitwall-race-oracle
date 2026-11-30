@@ -115,10 +115,11 @@ function HeadToHead() {
             <div className="h-7 w-1.5 shrink-0 bg-primary" />
             <h1 className="truncate text-2xl font-black uppercase italic tracking-tight">PitWall<span className="text-primary"> AI</span></h1>
           </div>
-          <nav className="flex gap-1 font-mono text-xs uppercase">
+          <nav className="flex flex-wrap justify-end gap-1 font-mono text-xs uppercase">
             <Link to="/" className="rounded-md px-3 py-1.5 text-muted-foreground hover:text-foreground">Strategy</Link>
             <Link to="/simulator" className="rounded-md px-3 py-1.5 text-muted-foreground hover:text-foreground">Race Simulator</Link>
             <Link to="/head-to-head" className="rounded-md bg-primary/15 px-3 py-1.5 text-primary">Head-to-Head</Link>
+            <Link to="/methodology" className="rounded-md px-3 py-1.5 text-muted-foreground hover:text-foreground">Methodology</Link>
           </nav>
         </div>
       </header>
