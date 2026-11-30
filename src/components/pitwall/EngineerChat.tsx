@@ -54,10 +54,10 @@ export function EngineerChat({ ctx }: { ctx: ChatContext }) {
 
   return (
     <div className="flex h-full flex-col">
-      <div ref={scroller} className="h-80 space-y-3 overflow-y-auto pr-1">
+      <div ref={scroller} className="h-96 space-y-3 overflow-y-auto pr-1">
         {msgs.map((m, i) => (
           <div key={i} className={m.from === "me" ? "flex justify-end" : "flex"}>
-            <div className={`max-w-[85%] rounded-sm border px-3 py-2 text-sm ${m.from === "me" ? "border-primary/40 bg-primary/15" : "border-border bg-secondary"}`}>
+            <div className={`rise max-w-[85%] rounded-lg border px-3.5 py-2.5 text-sm ${m.from === "me" ? "border-primary/40 bg-primary/15" : "border-border/60 bg-secondary/60"}`}>
               <div className="mb-1 flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
                 {m.from === "eng" && <Radio className="h-3 w-3 text-primary" />}
                 {m.from === "eng" ? "Race Engineer" : "Strategist"} · {m.at}
@@ -70,13 +70,13 @@ export function EngineerChat({ ctx }: { ctx: ChatContext }) {
       </div>
       <div className="mt-3 flex flex-wrap gap-1.5">
         {quick.map((q) => (
-          <button key={q} onClick={() => send(q)} className="rounded-sm border border-border px-2 py-1 font-mono text-[11px] text-muted-foreground transition-colors hover:border-primary hover:text-foreground">{q}</button>
+          <button key={q} onClick={() => send(q)} className="rounded-md border border-border px-2.5 py-1 font-mono text-[11px] text-muted-foreground transition-colors hover:border-primary hover:text-foreground">{q}</button>
         ))}
       </div>
       <form onSubmit={(e) => { e.preventDefault(); send(input); }} className="mt-3 flex gap-2">
         <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Message the pit wall…" aria-label="Message the race engineer"
-          className="min-w-0 flex-1 rounded-sm border border-input bg-background px-3 py-2 text-sm outline-hidden focus:border-primary" />
-        <button type="submit" aria-label="Send" className="rounded-sm bg-primary px-3 text-primary-foreground hover:bg-primary/90"><Send className="h-4 w-4" /></button>
+          className="min-w-0 flex-1 rounded-lg border border-input bg-background/50 px-3 py-2 text-sm outline-hidden focus:border-primary" />
+        <button type="submit" aria-label="Send" className="rounded-lg bg-primary px-3.5 transition-colors text-primary-foreground hover:bg-primary/90"><Send className="h-4 w-4" /></button>
       </form>
     </div>
   );

@@ -26,19 +26,20 @@ export const Route = createFileRoute("/")({
 
 const TYRE_VAR: Record<Compound, string> = { S: "var(--tyre-soft)", M: "var(--tyre-medium)", H: "var(--tyre-hard)" };
 const SERIES = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)"];
-const tooltipStyle = { background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 2, fontFamily: "var(--font-mono)", fontSize: 12 };
+const tooltipStyle = { background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8, backdropFilter: "blur(12px)", boxShadow: "0 10px 30px -10px rgb(0 0 0 / 0.6)", fontFamily: "var(--font-mono)", fontSize: 12 };
 const axis = { stroke: "var(--muted-foreground)", fontSize: 11, fontFamily: "var(--font-mono)" };
 
 function Panel({ title, icon, children, right, className = "" }: { title: string; icon: ReactNode; children: ReactNode; right?: ReactNode; className?: string }) {
   return (
-    <section className={`rounded-sm border border-border bg-card ${className}`}>
-      <header className="flex items-center justify-between gap-2 border-b border-border px-4 py-2.5">
-        <h2 className="flex min-w-0 items-center gap-2 font-mono text-xs font-medium uppercase tracking-[0.15em] text-muted-foreground">
-          <span className="shrink-0 text-primary">{icon}</span><span className="truncate">{title}</span>
+    <section className={`glass rise relative overflow-hidden rounded-xl transition-colors duration-300 hover:border-primary/25 ${className}`}>
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-primary/60 to-transparent" />
+      <header className="flex items-center justify-between gap-2 border-b border-border/60 px-5 py-3.5">
+        <h2 className="flex min-w-0 items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-foreground/80">
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary/15 text-primary">{icon}</span><span className="truncate">{title}</span>
         </h2>
         {right}
       </header>
-      <div className="p-4">{children}</div>
+      <div className="p-5">{children}</div>
     </section>
   );
 }
@@ -51,9 +52,10 @@ function TyreBadge({ c }: { c: Compound }) {
 
 function Stat({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: "primary" | "success" }) {
   return (
-    <div className="rounded-sm border border-border bg-card px-4 py-3">
+    <div className="glass rise relative overflow-hidden rounded-xl px-5 py-4 transition-transform duration-300 hover:-translate-y-0.5">
+      <div className={`absolute inset-y-3 left-0 w-0.5 rounded-full ${tone === "primary" ? "bg-primary" : tone === "success" ? "bg-success" : "bg-border"}`} />
       <div className="font-mono text-[10px] uppercase tracking-[0.15em] text-muted-foreground">{label}</div>
-      <div className={`mt-1 font-mono text-2xl font-bold ${tone === "primary" ? "text-primary" : tone === "success" ? "text-success" : ""}`}>{value}</div>
+      <div className={`mt-2 font-mono text-3xl font-bold tracking-tight tabular-nums ${tone === "primary" ? "text-primary" : tone === "success" ? "text-success" : ""}`}>{value}</div>
       {sub && <div className="mt-0.5 truncate text-xs text-muted-foreground">{sub}</div>}
     </div>
   );
@@ -116,12 +118,12 @@ function Dashboard() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-20 border-b border-border bg-background/90 backdrop-blur">
-        <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-4 px-4 py-3 md:px-6">
+      <header className="sticky top-0 z-20 border-b border-border bg-background/70 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-4 px-4 py-4 md:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <div className="h-7 w-1.5 shrink-0 bg-primary" />
             <div className="min-w-0">
-              <h1 className="truncate text-xl font-black uppercase italic tracking-tight">PitWall<span className="text-primary"> AI</span></h1>
+              <h1 className="truncate text-2xl font-black uppercase italic tracking-tight">PitWall<span className="text-primary"> AI</span></h1>
               <p className="truncate font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Race Strategy Engineering Suite</p>
             </div>
           </div>
@@ -133,7 +135,7 @@ function Dashboard() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1600px] space-y-4 px-4 py-4 md:px-6">
+      <main className="mx-auto max-w-[1600px] space-y-6 px-4 py-6 md:px-8 md:py-8">
         {/* Session setup */}
         <Panel title="Session Setup" icon={<Flag className="h-3.5 w-3.5" />}>
           <div className="grid gap-5 lg:grid-cols-[2fr_1.4fr_1fr_1fr]">
@@ -142,7 +144,7 @@ function Dashboard() {
               <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5">
                 {Object.values(TRACKS).map((t) => (
                   <button key={t.id} onClick={() => { setTrackId(t.id); setSelected(0); }}
-                    className={`rounded-sm border px-2 py-2 text-left transition-colors ${t.id === trackId ? "border-primary bg-primary/15" : "border-border hover:border-muted-foreground"}`}>
+                    className={`rounded-lg border px-3 py-2.5 text-left transition-all duration-200 ${t.id === trackId ? "border-primary bg-primary/15 shadow-[0_0_20px_-6px_var(--primary)]" : "border-border hover:border-muted-foreground"}`}>
                     <div className="truncate text-sm font-bold">{t.name.split("-")[0]}</div>
                     <div className="font-mono text-[10px] text-muted-foreground">{t.laps} laps</div>
                   </button>
@@ -154,7 +156,7 @@ function Dashboard() {
               <div className="grid grid-cols-2 gap-1.5">
                 {Object.values(WEATHER).map((w) => (
                   <button key={w.id} onClick={() => { setWeatherId(w.id); setSelected(0); }}
-                    className={`rounded-sm border px-2 py-2 text-left text-xs transition-colors ${w.id === weatherId ? "border-primary bg-primary/15" : "border-border hover:border-muted-foreground"}`}>
+                    className={`rounded-lg border px-3 py-2.5 text-left text-xs transition-all duration-200 ${w.id === weatherId ? "border-primary bg-primary/15 shadow-[0_0_20px_-6px_var(--primary)]" : "border-border hover:border-muted-foreground"}`}>
                     <div className="truncate font-semibold">{w.label}</div>
                     <div className="font-mono text-[10px] text-muted-foreground">{w.trackTemp}°C track</div>
                   </button>
@@ -183,7 +185,7 @@ function Dashboard() {
         </Panel>
 
         {/* KPIs */}
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
           <Stat label="Optimal strategy" value={optimal.strategy.label.split(" ")[1] ?? ""} sub={optimal.strategy.label.split(" ")[0] ?? ""} tone="primary" />
           <Stat label="Pit window" value={pitLaps(active).map((l) => `L${l}`).join(" / ")} sub={`Pit loss ${track.pitLoss}s`} />
           <Stat label="Race time (plan)" value={fmtTime(activeTime)} sub={scOn ? "Incl. Safety Car" : "Green-flag race"} />
@@ -191,7 +193,7 @@ function Dashboard() {
           <Stat label="Podium probability" value={`${(mc.pPodium * 100).toFixed(1)}%`} sub={`Points ${(mc.pPoints * 100).toFixed(0)}% · Win ${(mc.pWin * 100).toFixed(1)}%`} />
         </div>
 
-        <div className="grid gap-4 xl:grid-cols-[1.5fr_1fr]">
+        <div className="grid gap-6 xl:grid-cols-[1.5fr_1fr]">
           {/* Strategy timeline */}
           <Panel title="Strategy Timeline · Ranked Options" icon={<Timer className="h-3.5 w-3.5" />}
             right={<div className="flex items-center gap-3 font-mono text-[10px] text-muted-foreground">{(["S", "M", "H"] as Compound[]).map((c) => <span key={c} className="flex items-center gap-1"><TyreBadge c={c} />{COMPOUNDS[c].name}</span>)}</div>}>
@@ -200,10 +202,10 @@ function Dashboard() {
                 const strat = i === selected && scOn ? reactive : r.strategy;
                 return (
                   <button key={r.strategy.label} onClick={() => setSelected(i)}
-                    className={`grid w-full grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-3 rounded-sm border p-2 text-left transition-colors sm:grid-cols-[2.5rem_10rem_minmax(0,1fr)_6rem] ${i === selected ? "border-primary bg-primary/10" : "border-border hover:border-muted-foreground"}`}>
+                    className={`grid w-full grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-3 rounded-lg border p-2.5 text-left transition-all duration-200 sm:grid-cols-[2.5rem_10rem_minmax(0,1fr)_6rem] ${i === selected ? "border-primary bg-primary/10" : "border-border hover:border-muted-foreground"}`}>
                     <span className={`font-mono text-sm font-bold ${i === 0 ? "text-primary" : "text-muted-foreground"}`}>#{i + 1}</span>
                     <span className="min-w-0 truncate text-sm font-semibold">{r.strategy.label}</span>
-                    <div className="relative col-span-2 flex h-7 overflow-hidden rounded-sm bg-muted sm:col-span-1">
+                    <div className="relative col-span-2 flex h-8 overflow-hidden rounded-md bg-muted sm:col-span-1">
                       {strat.stints.map((st, k) => (
                         <div key={k} className="flex h-full items-center justify-center border-r-2 border-background font-mono text-[10px] font-bold text-background"
                           style={{ width: `${((st.end - st.start + 1) / track.laps) * 100}%`, background: TYRE_VAR[st.compound] }}>
@@ -220,7 +222,7 @@ function Dashboard() {
                 <span>L1</span><span>L{Math.round(track.laps / 2)}</span><span>L{track.laps}</span>
               </div>
             </div>
-            <div className="mt-4 rounded-sm border-l-2 border-primary bg-primary/10 px-3 py-2 text-sm">
+            <div className="mt-5 rounded-lg border-l-2 border-primary bg-primary/10 px-3 py-2 text-sm">
               <span className="font-mono text-[10px] uppercase tracking-[0.15em] text-primary">Recommendation · </span>
               Run <b>{optimal.strategy.label}</b>. Box on {pitLaps(optimal.strategy).map((l) => `lap ${l}`).join(" and ")}{" "}
               (window ±2 laps). Expected advantage over next-best: {((ranked[1]?.time ?? optimal.time) - optimal.time).toFixed(1)}s.
@@ -237,12 +239,12 @@ function Dashboard() {
               <Slider disabled={!scOn} value={[safeScLap]} min={2} max={track.laps - 5} step={1} onValueChange={(v) => setScLap(v[0] ?? 2)} aria-label="Safety Car lap" />
             </div>
             <div className="mt-5 grid grid-cols-2 gap-2 font-mono text-xs">
-              <div className="rounded-sm border border-border p-2"><div className="text-[10px] text-muted-foreground">HISTORIC SC PROB.</div><div className="text-lg font-bold">{Math.round(Math.min(0.95, track.scProb + weather.scAdd) * 100)}%</div></div>
-              <div className="rounded-sm border border-border p-2"><div className="text-[10px] text-muted-foreground">PIT LOSS UNDER SC</div><div className="text-lg font-bold">{(track.pitLoss * 0.45).toFixed(1)}s</div></div>
-              <div className="rounded-sm border border-border p-2"><div className="text-[10px] text-muted-foreground">STAY OUT</div><div className="text-lg font-bold">{scOn ? fmtTime(planTimeSc) : "—"}</div></div>
-              <div className="rounded-sm border border-border p-2"><div className="text-[10px] text-muted-foreground">REACT &amp; BOX</div><div className="text-lg font-bold text-success">{scOn ? fmtTime(reactTimeSc) : "—"}</div></div>
+              <div className="rounded-lg border border-border/60 bg-background/30 p-3"><div className="text-[10px] text-muted-foreground">HISTORIC SC PROB.</div><div className="text-lg font-bold">{Math.round(Math.min(0.95, track.scProb + weather.scAdd) * 100)}%</div></div>
+              <div className="rounded-lg border border-border/60 bg-background/30 p-3"><div className="text-[10px] text-muted-foreground">PIT LOSS UNDER SC</div><div className="text-lg font-bold">{(track.pitLoss * 0.45).toFixed(1)}s</div></div>
+              <div className="rounded-lg border border-border/60 bg-background/30 p-3"><div className="text-[10px] text-muted-foreground">STAY OUT</div><div className="text-lg font-bold">{scOn ? fmtTime(planTimeSc) : "—"}</div></div>
+              <div className="rounded-lg border border-border/60 bg-background/30 p-3"><div className="text-[10px] text-muted-foreground">REACT &amp; BOX</div><div className="text-lg font-bold text-success">{scOn ? fmtTime(reactTimeSc) : "—"}</div></div>
             </div>
-            <div className={`mt-4 rounded-sm border-l-2 px-3 py-2 text-sm ${scOn ? (scGain > 0.5 ? "border-success bg-success/10" : "border-warning bg-warning/10") : "border-border bg-muted"}`}>
+            <div className={`mt-5 rounded-lg border-l-2 px-3 py-2 text-sm ${scOn ? (scGain > 0.5 ? "border-success bg-success/10" : "border-warning bg-warning/10") : "border-border bg-muted"}`}>
               {scOn ? (
                 <>
                   <b className="font-mono">{scGain > 0.5 ? "BOX, BOX, BOX" : "STAY OUT"}</b> · {scAdvice}
@@ -253,9 +255,9 @@ function Dashboard() {
           </Panel>
         </div>
 
-        <div className="grid gap-4 xl:grid-cols-2">
+        <div className="grid gap-6 xl:grid-cols-2">
           <Panel title="Tyre Degradation Model" icon={<Gauge className="h-3.5 w-3.5" />} right={<span className="font-mono text-[10px] text-muted-foreground">Δ LAP TIME (s) vs TYRE AGE</span>}>
-            <div className="h-72">
+            <div className="h-96">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={degData} margin={{ top: 5, right: 10, left: -15, bottom: 0 }}>
                   <CartesianGrid stroke="var(--grid-line)" strokeDasharray="3 3" />
@@ -263,13 +265,13 @@ function Dashboard() {
                   <YAxis {...axis} domain={[-1, 4]} allowDataOverflow />
                   <Tooltip contentStyle={tooltipStyle} labelFormatter={(l) => `Tyre age ${l} laps`} formatter={(v: number) => `${v > 0 ? "+" : ""}${v.toFixed(3)}s`} />
                   <Legend wrapperStyle={{ fontFamily: "var(--font-mono)", fontSize: 11 }} />
-                  {(["S", "M", "H"] as Compound[]).map((c) => <Line key={c} type="monotone" dataKey={c} name={COMPOUNDS[c].name} stroke={TYRE_VAR[c]} strokeWidth={2} dot={false} />)}
+                  {(["S", "M", "H"] as Compound[]).map((c) => <Line key={c} type="monotone" dataKey={c} name={COMPOUNDS[c].name} stroke={TYRE_VAR[c]} strokeWidth={2.5} dot={false} animationDuration={900} />)}
                 </LineChart>
               </ResponsiveContainer>
             </div>
             <div className="mt-3 grid grid-cols-3 gap-2 font-mono text-[11px]">
               {(["S", "M", "H"] as Compound[]).map((c) => (
-                <div key={c} className="flex items-center gap-2 rounded-sm border border-border p-2">
+                <div key={c} className="flex items-center gap-2 rounded-lg border border-border/60 bg-background/30 p-3">
                   <TyreBadge c={c} />
                   <div className="min-w-0"><div className="truncate text-muted-foreground">Cliff ≈ L{Math.round(COMPOUNDS[c].life / (track.degFactor * weather.degMult))}</div><div>{COMPOUNDS[c].offset > 0 ? "+" : ""}{COMPOUNDS[c].offset.toFixed(2)}s pace</div></div>
                 </div>
@@ -278,7 +280,7 @@ function Dashboard() {
           </Panel>
 
           <Panel title="Race Pace Projection · Top 3" icon={<Activity className="h-3.5 w-3.5" />} right={<span className="font-mono text-[10px] text-muted-foreground">LAP TIME (s) incl. PIT</span>}>
-            <div className="h-72">
+            <div className="h-96">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={paceData} margin={{ top: 5, right: 10, left: -5, bottom: 0 }}>
                   <CartesianGrid stroke="var(--grid-line)" strokeDasharray="3 3" />
@@ -287,19 +289,19 @@ function Dashboard() {
                   <Tooltip contentStyle={tooltipStyle} labelFormatter={(l) => `Lap ${l}`} formatter={(v: number) => fmtLap(v)} />
                   <Legend wrapperStyle={{ fontFamily: "var(--font-mono)", fontSize: 11 }} />
                   {scOn && <ReferenceArea x1={safeScLap} x2={safeScLap + 3} fill="var(--warning)" fillOpacity={0.15} label={{ value: "SC", fill: "var(--warning)", fontSize: 11 }} />}
-                  {ranked.slice(0, 3).map((r, k) => <Line key={k} type="linear" dataKey={`s${k}`} name={r.strategy.label} stroke={SERIES[k]} strokeWidth={k === 0 ? 2 : 1.5} dot={false} />)}
+                  {ranked.slice(0, 3).map((r, k) => <Line key={k} type="linear" dataKey={`s${k}`} name={r.strategy.label} stroke={SERIES[k]} strokeWidth={k === 0 ? 2.5 : 1.5} dot={false} animationDuration={900} />)}
                 </LineChart>
               </ResponsiveContainer>
             </div>
           </Panel>
         </div>
 
-        <div className="grid gap-4 xl:grid-cols-[1.5fr_1fr]">
+        <div className="grid gap-6 xl:grid-cols-[1.5fr_1fr]">
           <Panel title={`Monte Carlo · ${mc.runs.toLocaleString()} Race Simulations`} icon={<Dices className="h-3.5 w-3.5" />}
-            right={<button onClick={() => setSeed((s) => s + 1)} className="rounded-sm border border-border px-2 py-1 font-mono text-[10px] uppercase hover:border-primary">Re-run</button>}>
+            right={<button onClick={() => setSeed((s) => s + 1)} className="rounded-md border border-border px-3 py-1.5 font-mono text-[10px] uppercase transition-colors hover:border-primary hover:bg-primary/10">Re-run</button>}>
             <div className="mb-3 text-xs text-muted-foreground">Strategy: <span className="text-foreground">{choice.strategy.label}</span> · random Safety Cars, pit stop variance and lap noise</div>
             <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_14rem]">
-              <div className="h-64">
+              <div className="h-96">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={mc.histogram} margin={{ top: 5, right: 5, left: -15, bottom: 0 }}>
                     <CartesianGrid stroke="var(--grid-line)" strokeDasharray="3 3" vertical={false} />
@@ -322,7 +324,7 @@ function Dashboard() {
                   ["Points (top 10)", `${(mc.pPoints * 100).toFixed(1)}%`],
                   ["Runs with SC", `${(mc.scRate * 100).toFixed(0)}%`],
                 ].map(([k, v]) => (
-                  <div key={k} className="flex items-center justify-between gap-2 rounded-sm border border-border px-3 py-2"><span className="text-muted-foreground">{k}</span><span className="font-bold">{v}</span></div>
+                  <div key={k} className="flex items-center justify-between gap-2 rounded-lg border border-border/60 bg-background/30 px-3 py-2.5"><span className="text-muted-foreground">{k}</span><span className="font-bold">{v}</span></div>
                 ))}
               </div>
             </div>
