@@ -130,6 +130,7 @@ function Dashboard() {
           <nav className="flex shrink-0 gap-1 font-mono text-xs uppercase">
             <Link to="/" className="rounded-md bg-primary/15 px-3 py-1.5 text-primary">Strategy</Link>
             <Link to="/simulator" className="rounded-md px-3 py-1.5 text-muted-foreground hover:text-foreground">Race Simulator</Link>
+            <Link to="/head-to-head" className="rounded-md px-3 py-1.5 text-muted-foreground hover:text-foreground">Head-to-Head</Link>
           </nav>
           <div className="hidden items-center gap-5 font-mono text-xs text-muted-foreground xl:flex">
             <span>{track.name.toUpperCase()} · {track.laps} LAPS · {track.lengthKm} KM</span>

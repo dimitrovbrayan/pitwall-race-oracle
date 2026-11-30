@@ -10,11 +10,17 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as HeadToHeadRouteImport } from './routes/head-to-head'
 import { Route as SimulatorRouteImport } from './routes/simulator'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HeadToHeadRoute = HeadToHeadRouteImport.update({
+  id: '/head-to-head',
+  path: '/head-to-head',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SimulatorRoute = SimulatorRouteImport.update({
@@ -25,27 +31,31 @@ const SimulatorRoute = SimulatorRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/head-to-head': typeof HeadToHeadRoute
   '/simulator': typeof SimulatorRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/head-to-head': typeof HeadToHeadRoute
   '/simulator': typeof SimulatorRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/head-to-head': typeof HeadToHeadRoute
   '/simulator': typeof SimulatorRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/simulator'
+  fullPaths: '/' | '/head-to-head' | '/simulator'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/simulator'
-  id: '__root__' | '/' | '/simulator'
+  to: '/' | '/head-to-head' | '/simulator'
+  id: '__root__' | '/' | '/head-to-head' | '/simulator'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  HeadToHeadRoute: typeof HeadToHeadRoute
   SimulatorRoute: typeof SimulatorRoute
 }
 
@@ -56,6 +66,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/head-to-head': {
+      id: '/head-to-head'
+      path: '/head-to-head'
+      fullPath: '/head-to-head'
+      preLoaderRoute: typeof HeadToHeadRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/simulator': {
@@ -70,6 +87,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  HeadToHeadRoute: HeadToHeadRoute,
   SimulatorRoute: SimulatorRoute,
 }
 export const routeTree = rootRouteImport
