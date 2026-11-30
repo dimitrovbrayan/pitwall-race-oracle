@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## PitWall AI
+- All strategy maths lives in src/lib/strategy.ts as pure, deterministic functions (seeded RNG for Monte Carlo) — keeps SSR/hydration stable and unit-testable.
+- Frontend-only with mock data; no backend, auth or external APIs by user request.
+- Tyre compound colors use --tyre-soft/medium/hard tokens in src/styles.css; app is dark-only (html.dark).
