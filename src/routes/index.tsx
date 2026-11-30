@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState, type ReactNode } from "react";
 import { Activity, CloudRain, Dices, Flag, Gauge, Siren, Timer, Trophy } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -127,7 +127,11 @@ function Dashboard() {
               <p className="truncate font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Race Strategy Engineering Suite</p>
             </div>
           </div>
-          <div className="hidden items-center gap-5 font-mono text-xs text-muted-foreground md:flex">
+          <nav className="flex shrink-0 gap-1 font-mono text-xs uppercase">
+            <Link to="/" className="rounded-md bg-primary/15 px-3 py-1.5 text-primary">Strategy</Link>
+            <Link to="/simulator" className="rounded-md px-3 py-1.5 text-muted-foreground hover:text-foreground">Race Simulator</Link>
+          </nav>
+          <div className="hidden items-center gap-5 font-mono text-xs text-muted-foreground xl:flex">
             <span>{track.name.toUpperCase()} · {track.laps} LAPS · {track.lengthKm} KM</span>
             <span>TRACK {weather.trackTemp}°C</span>
             <span className="flex items-center gap-1.5 text-success"><span className="h-2 w-2 animate-pulse rounded-full bg-success" />LIVE MODEL</span>
