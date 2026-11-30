@@ -66,19 +66,23 @@ function gauss(r: () => number) {
  * by qualifying pace. Race time = pace (dampened where overtaking is hard) + grid-slot cost + strategy delta
  * + skill-scaled noise (amplified in rain) + reliability DNFs.
  */
-export function simulateField(opts: { driver: Driver; start: number; strategy: Strategy; reference: Strategy; cond: Conditions; runs: number; seed: number; paceOffset?: number }): MonteCarloResult {
-  const { driver, start, strategy, reference, cond, runs, seed, paceOffset = 0 } = opts;
+export function simulateField(opts: { driver: Driver; start: number; strategy: Strategy; reference: Strategy; cond: Conditions; runs: number; seed: number; paceOffset?: number; rival?: { driver: Driver; start: number } }): MonteCarloResult & { rival?: MonteCarloResult } {
+  const { driver, start, strategy, reference, cond, runs, seed, paceOffset = 0, rival } = opts;
   const r = rng(seed);
   const { track, weather } = cond;
   const wet = weather.id === "rain";
   const N = track.laps;
   const scP = Math.min(0.95, track.scProb + weather.scAdd);
-  const rivals = DRIVERS.filter((d) => d.name !== driver.name).slice(0, 19);
+  // A head-to-head rival gets a fixed grid slot and also runs the recommended strategy.
+  const fixedRival = rival && rival.driver.name !== driver.name && rival.start !== start ? rival : undefined;
+  const rivals = DRIVERS.filter((d) => d.name !== driver.name && d.name !== fixedRival?.driver.name).slice(0, fixedRival ? 18 : 19);
   const passDamp = 1 - track.overtake * 0.55;
   const slotCost = 2.2 + track.overtake * 4;
   const noiseMult = wet ? 2 : weather.id === "hot" ? 1.2 : 1;
   const counts = new Array<number>(20).fill(0);
   const positions: number[] = [];
+  const rCounts = new Array<number>(20).fill(0);
+  const rPositions: number[] = [];
   let scCount = 0;
 
   for (let i = 0; i < runs; i++) {
@@ -93,25 +97,34 @@ export function simulateField(opts: { driver: Driver; start: number; strategy: S
 
     // Qualifying order for rivals, then slot them around our grid position.
     const quali = rivals.map((d) => ({ d, q: basePace(d, wet) + gauss(r) * 0.15 })).sort((a, b) => a.q - b.q);
-    const grid: { d: Driver; slot: number; ours: boolean }[] = [];
+    const grid: { d: Driver; slot: number; ours: boolean; fixed?: boolean }[] = [];
     let slot = 1;
-    for (const q of quali) { if (slot === start) slot++; grid.push({ d: q.d, slot: slot++, ours: false }); }
+    const taken = (n: number) => n === start || n === fixedRival?.start;
+    for (const q of quali) { while (taken(slot)) slot++; grid.push({ d: q.d, slot: slot++, ours: false }); }
     grid.push({ d: driver, slot: start, ours: true });
+    if (fixedRival) grid.push({ d: fixedRival.driver, slot: fixedRival.start, ours: false, fixed: true });
 
     const results = grid.map((g) => {
       const pace = (basePace(g.d, wet) + (g.ours ? paceOffset : 0)) * N * passDamp;
       const consistency = 5 + (100 - g.d.skill) * 0.15;
-      const strat = g.ours ? ourStrat : 1 + Math.abs(gauss(r)) * 3; // rivals rarely nail the optimal plan
+      const strat = g.ours || g.fixed ? ourStrat : 1 + Math.abs(gauss(r)) * 3; // rivals rarely nail the optimal plan
       let t = pace + (g.slot - 1) * slotCost + strat + gauss(r) * consistency * noiseMult + gauss(r) * 2;
       const dnfP = 0.015 + (100 - TEAMS[g.d.team].perf) * 0.0012 + (wet ? 0.04 * (1 - (g.d.skill - 70) / 40) : 0);
       if (r() < dnfP) t += 1e6;
-      return { ours: g.ours, t };
+      return { ours: g.ours, fixed: g.fixed, t };
     }).sort((a, b) => a.t - b.t);
 
     const p = results.findIndex((x) => x.ours) + 1;
     counts[p - 1]! += 1;
     positions.push(p);
+    if (fixedRival) { const q = results.findIndex((x) => x.fixed) + 1; rCounts[q - 1]! += 1; rPositions.push(q); }
   }
+  const scRate = scCount / runs;
+  const out = summarise(counts, positions, runs, start, scRate);
+  return fixedRival ? { ...out, rival: summarise(rCounts, rPositions, runs, fixedRival.start, scRate) } : out;
+}
+
+function summarise(counts: number[], positions: number[], runs: number, start: number, scRate: number): MonteCarloResult {
   positions.sort((a, b) => a - b);
   return {
     runs,
@@ -120,7 +133,7 @@ export function simulateField(opts: { driver: Driver; start: number; strategy: S
     pWin: counts[0]! / runs,
     pPodium: positions.filter((p) => p <= 3).length / runs,
     pPoints: positions.filter((p) => p <= 10).length / runs,
-    scRate: scCount / runs,
+    scRate,
     p10: positions[Math.floor(runs * 0.1)] ?? start,
     p50: positions[Math.floor(runs * 0.5)] ?? start,
     p90: positions[Math.floor(runs * 0.9)] ?? start,

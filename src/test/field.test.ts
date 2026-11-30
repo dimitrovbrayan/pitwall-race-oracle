@@ -26,4 +26,9 @@ describe("race simulator realism", () => {
     const at = (paceOffset: number) => simulateField({ driver: REFERENCE_DRIVER, start: 10, strategy: ranked[0]!.strategy, reference: ranked[2]!.strategy, cond, runs: 400, seed: 2, paceOffset }).mean;
     expect(at(-0.4)).toBeLessThan(at(0.4));
   });
+  it("head-to-head drivers share one race, so their win chances never exceed 100% combined", () => {
+    const m = simulateField({ driver: findDriver("Verstappen"), start: 2, rival: { driver: findDriver("Norris"), start: 1 }, strategy: ranked[0]!.strategy, reference: ranked[2]!.strategy, cond, runs: 500, seed: 4 });
+    expect(m.pWin + m.rival!.pWin).toBeLessThanOrEqual(1);
+    expect(m.pPodium + m.rival!.pPodium).toBeLessThanOrEqual(2);
+  });
 });

@@ -91,9 +91,12 @@ function HeadToHead() {
   const best = ranked[0]!;
   const reference = ranked[Math.min(2, ranked.length - 1)]!.strategy;
   const A = findDriver(aName), B = findDriver(bName);
-  const run = (d: typeof A, start: number) => simulateField({ driver: d, start, strategy: best.strategy, reference, cond, runs: 1000, seed: 11 });
-  const ma = useMemo(() => run(A, aStart), [aName, aStart, best, trackId, weatherId]);
-  const mb = useMemo(() => run(B, bStart), [bName, bStart, best, trackId, weatherId]);
+  // Both drivers race in the same simulated field, so their odds are directly comparable.
+  const sameSlot = aStart === bStart;
+  const sameDriver = A.name === B.name;
+  const pairRun = useMemo(() => simulateField({ driver: A, start: aStart, rival: { driver: B, start: bStart }, strategy: best.strategy, reference, cond, runs: 1000, seed: 11 }), [aName, bName, aStart, bStart, best, trackId, weatherId]);
+  const ma = pairRun;
+  const mb = pairRun.rival ?? pairRun;
   const dist = ma.histogram.map((h, i) => ({ pos: h.pos, A: +((h.count / ma.runs) * 100).toFixed(1), B: +(((mb.histogram[i]?.count ?? 0) / mb.runs) * 100).toFixed(1) }));
   const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
   const short = (n: string) => n.split(" ").slice(-1)[0]!;
@@ -153,6 +156,11 @@ function HeadToHead() {
           </div>
         </div>
 
+        {(sameSlot || sameDriver) && (
+          <div className="rounded-lg border-l-2 border-warning bg-warning/10 px-4 py-2 text-sm">
+            {sameDriver ? "Pick two different drivers to compare them in the same race." : "Both drivers can't share a grid slot. Give them different starting positions."}
+          </div>
+        )}
         <div className="grid gap-4 md:grid-cols-3">
           <Versus k="Win probability" a={ma.pWin} b={mb.pWin} fmt={pct} />
           <Versus k="Podium probability" a={ma.pPodium} b={mb.pPodium} fmt={pct} />
